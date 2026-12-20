@@ -284,7 +284,7 @@ function daysOffModal(scope='mine',editIndex=null){
  const showHistory=()=>{
   if(editing){history.textContent=Array.isArray(original.removedEvents)?'При изменении дат ранее снятые занятия вне новых выходных будут восстановлены, если они не пересекаются с другими выходными.':'Это старый период выходных: прежние удалённые занятия не сохранены для автоматического восстановления.';return}
   const all=holidayRanges()[scope];
-  history.innerHTML=all.length?'<b>Уже отмеченные выходные:</b>'+all.map((h,i)=>`<div style="display:flex;align-items:center;gap:8px;justify-content:space-between;margin-top:8px"><span>${esc(h.from)} — ${esc(h.to)}</span><span style="display:flex;gap:4px;flex-wrap:wrap"><button type="button" class="btn small soft" data-edit-holiday="${i}">✎ Изменить</button><button type="button" class="btn small soft" data-remove-holiday="${i}">↶ Снять</button></span></div>`).join(''):'Пока нет сохранённых выходных.';
+  history.innerHTML=all.length?'<b>Уже отмеченные выходные:</b>'+all.map((h,i)=>`<div style="display:flex;align-items:center;gap:8px;justify-content:space-between;margin-top:8px"><span>${esc(h.from)} — ${esc(h.to)}</span><span style="display:flex;gap:4px;flex-wrap:wrap"><button type="button" class="btn small soft" data-edit-holiday="${i}">✎ Изменить / повторить</button><button type="button" class="btn small soft" data-remove-holiday="${i}">↶ Снять</button></span></div>`).join(''):'Пока нет сохранённых выходных.';
   history.querySelectorAll('[data-edit-holiday]').forEach(btn=>btn.onclick=()=>daysOffModal(scope,Number(btn.dataset.editHoliday)));
   history.querySelectorAll('[data-remove-holiday]').forEach(btn=>btn.onclick=()=>{
    const i=Number(btn.dataset.removeHoliday),old=holidayRanges()[scope][i];
@@ -304,7 +304,7 @@ function daysOffModal(scope='mine',editIndex=null){
   if(Math.round((date(stop)-date(start))/86400000)>366)return {error:'Для безопасности выбери период не длиннее 367 дней.'};
   if(!editing&&stop<today)return {error:'Выбери сегодняшнюю или будущую дату.'};
   const selected=data.events.filter(e=>{
-   if(e.date<start||e.date>stop||e.date<today)return false;
+   if(e.date<start||e.date>stop||(!editing&&e.date<today))return false;
    if(e.kind==='single')return own&&e.status==='scheduled';
    if(e.kind!=='group')return false;
    const g=getGroup(e.groupId);
@@ -329,10 +329,10 @@ function daysOffModal(scope='mine',editIndex=null){
  form.addEventListener('submit',ev=>{
   ev.preventDefault();const result=matches();
   if(result.error)return update();
-  if(!editing&&onHoliday(result.start,scope)&&onHoliday(result.stop,scope)){toast('Эти даты уже отмечены выходными. Нажми «Изменить» рядом с периодом.');return}
+  // Re-apply existing dates as well: calendar sync may have reintroduced lessons.
   const ids=new Set(result.selected.map(e=>e.id)),all=holidayRanges()[scope];
   const saved=editing&&Array.isArray(original.removedEvents)?original.removedEvents:[];
-  if(editing&&result.start===original.from&&result.stop===original.to){toast('Даты не изменились');return}
+  // Saving unchanged dates is intentional: it repairs lessons that reappeared after synchronization.
   const message=editing?
    'Изменить выходные с '+original.from+' — '+original.to+' на '+result.start+' — '+result.stop+'? '+(Array.isArray(original.removedEvents)?'Занятия на освобождённых датах будут восстановлены, если это возможно.':'Внимание: для старого периода нет копий удалённых занятий. Их нельзя восстановить автоматически.'):
    title+'\n\nТВОИ ДАТЫ: '+result.start+' — '+result.stop+'\n\nУдалить '+ids.size+' занятий ТОЛЬКО в этом диапазоне?';
@@ -341,7 +341,7 @@ function daysOffModal(scope='mine',editIndex=null){
   const snapshots=[...retained];
   for(const e of result.selected)if(!snapshots.some(x=>x.id===e.id))snapshots.push(JSON.parse(JSON.stringify(e)));
   const entry={from:result.start,to:result.stop,removedEvents:snapshots};
-  if(editing)all[editIndex]=entry;else all.push(entry);
+  if(editing)all[editIndex]=entry;else{const duplicate=all.find(h=>h.from===entry.from&&h.to===entry.to);if(duplicate){duplicate.removedEvents??=[];for(const ev of snapshots)if(!duplicate.removedEvents.some(x=>x.id===ev.id))duplicate.removedEvents.push(ev)}else all.push(entry)}
   data.events=data.events.filter(e=>!ids.has(e.id));
   const freed=saved.filter(e=>e.date<result.start||e.date>result.stop);
   const restored=restoreFromHoliday({removedEvents:freed});
