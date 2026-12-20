@@ -97,7 +97,18 @@ if(data.events.some(e=>e.kind==='personal')){
 let selectedGroup=null, groupView='cycles', personalWeek=monday(now),groupWeek=monday(now),financeMonthDate=new Date(now.getFullYear(),now.getMonth(),1);
 const getGroup=gid=>data.groups.find(g=>g.id===gid),getStudent=sid=>data.students.find(s=>s.id===sid), getMember=(g,mid)=>g?.members.find(m=>m.id===mid), save=()=>{localStorage.setItem(KEY,JSON.stringify(data));render()},toast=t=>{const el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display='none',2300)};
 function balanceText(b){return b===null?'? уроков':b+' уроков'}
-function state(e){if(e.kind==='personal')return 'personal';if(e.kind==='single'){if(e.status==='completed')return 'done';if(e.status==='late')return 'late';if(e.status==='early')return 'cancel';const b=getStudent(e.studentId)?.balance;return b===null||b===undefined?'unknown':b>0?'paid':'unpaid'}const g=getGroup(e.groupId);if(!g)return 'unknown';let ms=g.members;if(!ms.length)return 'unknown';const n=ms.filter(m=>m.balance!==null);if(!n.length)return 'unknown';if(n.every(m=>m.balance>0)&&n.length===ms.length)return 'paid';if(n.every(m=>m.balance<=0)&&n.length===ms.length)return 'unpaid';return 'unknown'}
+function paidUpcomingIds(){
+ const covered=new Set(),today=iso(now);
+ for(const student of data.students){
+  const balance=student.balance;
+  if(balance===null||balance===undefined||!Number.isFinite(Number(balance))||Number(balance)<=0)continue;
+  const upcoming=data.events.filter(e=>e.kind==='single'&&e.studentId===student.id&&e.status==='scheduled'&&e.date>=today)
+   .sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time)||String(a.id).localeCompare(String(b.id)));
+  for(const e of upcoming.slice(0,Math.floor(Number(balance))))covered.add(e.id);
+ }
+ return covered;
+}
+function state(e){if(e.kind==='personal')return 'personal';if(e.kind==='single'){if(e.status==='completed')return 'done';if(e.status==='late')return 'late';if(e.status==='early')return 'cancel';const b=getStudent(e.studentId)?.balance;return b===null||b===undefined?'unknown':paidUpcomingIds().has(e.id)?'paid':'unpaid'}const g=getGroup(e.groupId);if(!g)return 'unknown';let ms=g.members;if(!ms.length)return 'unknown';const n=ms.filter(m=>m.balance!==null);if(!n.length)return 'unknown';if(n.every(m=>m.balance>0)&&n.length===ms.length)return 'paid';if(n.every(m=>m.balance<=0)&&n.length===ms.length)return 'unpaid';return 'unknown'}
 function label(e){if(e.kind==='personal')return 'Личное';return e.kind==='group'?`${getGroup(e.groupId)?.members.length||0} участников`:e.status==='completed'?'Проведено':e.status==='late'?'Поздняя отмена':e.status==='early'?'Отмена заранее':state(e)==='paid'?'Оплачено':state(e)==='unpaid'?'Нет оплаты':'Остаток неизвестен'}
 function renderWeek(prefix,w,events,clickAttr){let range=`${w.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})} — ${moveDate(w,6).toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'})}`;document.getElementById(prefix+'Range').textContent=range;document.getElementById(prefix+'Heads').innerHTML=Array.from({length:7},(_,i)=>{const d=moveDate(w,i);return `<div class="weekday ${iso(d)===iso(now)?'today':''}">${weekDays[i]}<b>${d.getDate()}</b></div>`}).join('');document.getElementById(prefix+'Grid').innerHTML=Array.from({length:7},(_,i)=>{const day=iso(moveDate(w,i));const dayEvents=events.filter(e=>e.date===day).sort((a,b)=>a.time.localeCompare(b.time));return `<div class="day">${dayEvents.map(e=>{let nm=e.kind==='personal'?e.title:e.kind==='group'?getGroup(e.groupId)?.name:getStudent(e.studentId)?.name;return `<button class="event ${state(e)}" ${clickAttr}="${esc(e.id)}"><small>${esc(e.time)}</small><strong>${esc(nm||'Урок')}</strong><em>${esc(label(e))}</em></button>`}).join('')}</div>`}).join('')}
 function calcEarned(month){
