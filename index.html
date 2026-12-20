@@ -265,8 +265,8 @@ function daysOffModal(scope='mine'){
  'Уберём только группы преподавателей. Мои индивидуальные занятия и мои группы останутся без изменений.';
  modal(header(title,'Выбери один день или период')+`<form id="daysOffForm">
  <p class="tiny">${desc} Уже проведённые занятия и занятия с отметками посещения не удаляются.</p>
- <div class="twocol"><div class="field"><label>С даты</label><input type="date" name="from" value="${today}" required></div><div class="field"><label>По дату включительно</label><input type="date" name="to" value="${end}" required></div></div>
- <div class="detail" id="daysOffPreview" aria-live="polite"></div><div class="tiny" id="existingDaysOff" style="margin-top:10px"></div>
+ <div class="twocol"><div class="field"><label>С даты</label><input type="date" name="from" min="${today}" required></div><div class="field"><label>По дату включительно</label><input type="date" name="to" min="${today}" required></div></div>
+ <div class="detail" id="daysOffPreview" aria-live="polite" style="border:2px solid #efb1d5;padding:12px;border-radius:12px">Сначала выбери обе даты. Ничего не удалено.</div><div class="tiny" id="existingDaysOff" style="margin-top:10px"></div>
  <p class="tiny">Отменяются только указанные даты. Расписание следующих недель сохранится; оплаченные индивидуальные уроки сдвинутся вперёд. Для групповых абонементов даты пересчитаются по календарю.</p>
  <div class="modalfooter"><button type="button" class="btn" data-close>Отмена</button><button class="btn primary" id="applyDaysOff">Убрать занятия</button></div></form>`);
  const form=document.getElementById('daysOffForm'),submit=document.getElementById('applyDaysOff'),preview=document.getElementById('daysOffPreview'),history=document.getElementById('existingDaysOff');
@@ -274,7 +274,7 @@ function daysOffModal(scope='mine'){
  const matches=()=>{
   const start=form.elements.from.value,stop=form.elements.to.value;
   const valid=x=>/^\d{4}-\d{2}-\d{2}$/.test(x)&&iso(date(x))===x;
-  if(!valid(start)||!valid(stop)||start>stop)return {error:'Укажи правильные даты: начало должно быть не позже конца.'};
+  if(!valid(start)||!valid(stop))return {error:'Выбери ДВЕ даты: «С даты» и «По дату». Пока ничего не изменится.'};if(start>stop)return {error:'Начало выходных позже окончания. Исправь даты.'};
   if(Math.round((date(stop)-date(start))/86400000)>366)return {error:'Для безопасности выбери период не длиннее 367 дней.'};
   if(stop<today)return {error:'Выбери сегодняшнюю или будущую дату.'};
   const selected=data.events.filter(e=>{
@@ -293,8 +293,9 @@ function daysOffModal(scope='mine'){
   const result=matches();
   if(result.error){preview.textContent=result.error;submit.disabled=true;return}
   const singles=result.selected.filter(e=>e.kind==='single').length,groups=result.selected.length-singles;
-  preview.textContent=`Будет убрано: ${singles} индивидуальных и ${groups} групповых занятий.`+
-   (result.blocked?` Не тронем занятий с отметками посещения: ${result.blocked}.`:'');
+  preview.textContent=`ВЫХОДНЫЕ С ${result.start} ПО ${result.stop} (включительно). Будет убрано: ${singles} индивидуальных и ${groups} групповых занятий.`+
+   (result.blocked?` Не тронем занятий с отметками посещения: ${result.blocked}.`:'')+
+   (result.selected.length?' Занятия: '+result.selected.slice(0,8).map(e=>e.date+' '+e.time+' · '+(e.kind==='single'?(getStudent(e.studentId)?.name||'Индивидуальное'):(getGroup(e.groupId)?.name||'Группа'))).join('; ')+(result.selected.length>8?' и ещё '+(result.selected.length-8):''):'');
   submit.disabled=false;
  };
  form.elements.from.addEventListener('change',update);
@@ -302,8 +303,8 @@ function daysOffModal(scope='mine'){
  form.addEventListener('submit',ev=>{
   ev.preventDefault();const result=matches();if(result.error)return update();if(onHoliday(result.start,scope)&&onHoliday(result.stop,scope)){toast('Эти даты уже отмечены выходными');return}
   const ids=new Set(result.selected.map(e=>e.id));
-  if(!confirm(`${title}: убрать ${ids.size} занятий с ${result.start} по ${result.stop}? Занятия другой стороны останутся без изменений.`))return;
-  holidayRanges()[scope].push({from:result.start,to:result.stop});
+  if(!confirm(`${title}\n\nТВОИ ДАТЫ: ${result.start} — ${result.stop}\n\nУдалить ${ids.size} занятий ТОЛЬКО в этом диапазоне? Если дата неправильная — нажми «Отмена».`))return;
+  holidayRanges()[scope].push({from:result.start,to:result.stop,removedEvents:result.selected.map(e=>JSON.parse(JSON.stringify(e)))});
   data.events=data.events.filter(e=>!ids.has(e.id));
   for(const g of data.groups)groupCycles(g);
   save();close();toast(`Убрано занятий: ${ids.size}. Остальное расписание сохранено.`);
