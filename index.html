@@ -133,15 +133,20 @@ function paidUpcomingIds(){
 }
 function state(e){if(e.kind==='personal')return 'personal';if(e.kind==='single'){if(e.status==='completed')return 'done';if(e.status==='late')return 'late';if(e.status==='early')return 'cancel';const student=getStudent(e.studentId);if(student?.paymentMode==='perLesson')return e.manualPaid?'paid':'unpaid';const b=student?.balance;return b===null||b===undefined?'unknown':paidUpcomingIds().has(e.id)?'paid':'unpaid'}const g=getGroup(e.groupId);if(!g)return 'unknown';let ms=g.members;if(!ms.length)return 'unknown';const n=ms.filter(m=>m.balance!==null);if(!n.length)return 'unknown';if(n.every(m=>m.balance>0)&&n.length===ms.length)return 'paid';if(n.every(m=>m.balance<=0)&&n.length===ms.length)return 'unpaid';return 'unknown'}
 function isTeacherGroup(g){return !!g&&g.teacher!=='Ты'}
+// Manually chosen date intervals. Keep the older per-day values and expose them as one-day ranges.
 function holidayRanges(){
- if(!data.manualDaysOff||typeof data.manualDaysOff!=='object')data.manualDaysOff={mine:[],teacher:[]};
- for(const scope of ['mine','teacher'])if(!Array.isArray(data.manualDaysOff[scope]))data.manualDaysOff[scope]=[];
- return data.manualDaysOff;
+ if(!data.manualHolidayRanges||typeof data.manualHolidayRanges!=='object')data.manualHolidayRanges={mine:[],teacher:[]};
+ for(const scope of ['mine','teacher']){
+  const ranges=Array.isArray(data.manualHolidayRanges[scope])?data.manualHolidayRanges[scope]:[];
+  const days=Array.isArray(data.manualDaysOff?.[scope])?data.manualDaysOff[scope]:[];
+  for(const d of days)if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&!ranges.some(h=>h.from<=d&&d<=h.to))ranges.push({from:d,to:d});
+  data.manualHolidayRanges[scope]=ranges;
+ }
+ return data.manualHolidayRanges;
 }
-function onHoliday(day,scope){return holidayRanges()[scope].includes(day)}
+function onHoliday(day,scope){return holidayRanges()[scope].some(h=>h.from<=day&&day<=h.to)}
 function lessonHolidayScope(e){if(e.kind==='single')return 'mine';if(e.kind==='group')return isTeacherGroup(getGroup(e.groupId))?'teacher':'mine';return null}
 function eventDuringHoliday(e){const scope=lessonHolidayScope(e);return !!scope&&onHoliday(e.date,scope)}
-
 function groupLessonVisualStatus(e){
  if(e.status==='canceled'||e.status==='cancelled')return 'canceled';
  const g=getGroup(e.groupId);if(!g)return 'scheduled';
@@ -284,43 +289,62 @@ function groupLessonModal(eid){const e=data.events.find(x=>x.id===eid);if(!e)ret
  };document.getElementById('markAll').onclick=()=>{if(e.status==='canceled'){toast('Сначала верни отменённое занятие');return}g.members.forEach(m=>{let old=e.attendance?.[m.id]||'scheduled';if(charged(old)&&m.balance!==null)m.balance++;e.attendance[m.id]='completed';if(m.balance!==null)m.balance--});save();groupLessonModal(eid)};document.getElementById('removeGroupLesson').onclick=()=>{if(groupHasRecordedAttendance(e)){toast('Есть отметки посещения. Сначала сними их — занятие и оплата останутся в сохранности.');return}if(!confirm('Убрать только групповое занятие '+e.date+'? Следующие недели сохранятся, а даты периодов из 4 занятий обновятся автоматически.'))return;data.events=data.events.filter(x=>x.id!==e.id);groupCycles(g);save();close();toast('Групповое занятие убрано; даты абонементов обновлены')}}
 function moveModal(eid){const e=data.events.find(x=>x.id===eid),p=e.kind==='personal'?{name:e.title}:e.kind==='group'?getGroup(e.groupId):getStudent(e.studentId);modal(header('Перенести занятие',p?.name||'')+`<form id="moveForm"><div class="twocol"><div class="field"><label>Дата</label><input name="date" type="date" value="${e.date}" required></div><div class="field"><label>Время</label><input name="time" type="time" value="${e.time}" required></div></div><div class="modalfooter"><button type="button" class="btn" data-back>Назад</button><button class="btn primary">Перенести</button></div></form>`);document.querySelector('[data-back]').onclick=()=>e.kind==='group'?groupLessonModal(eid):eventModal(eid);document.getElementById('moveForm').onsubmit=evt=>{evt.preventDefault();const f=new FormData(evt.target);if(e.kind==='group'&&groupHasRecordedAttendance(e)){toast('Сначала сними отметки посещения перед переносом группового занятия');return}const newDay=String(f.get('date'));const scope=lessonHolidayScope(e);if(scope&&onHoliday(newDay,scope)){toast('На выбранную дату установлен выходной. Сначала сними его.');return}e.date=newDay;e.time=f.get('time');if(e.kind==='group')groupCycles(getGroup(e.groupId));personalWeek=monday(date(e.date));save();close();toast('Занятие перенесено')}}
 // Batch-remove individual scheduled lessons on days off without changing recurring future dates.
-function daysOffModal(scope='mine'){
- const own=scope==='mine',title=own?'🌴 Мои выходные':'📘 Выходные преподавателей';
- const desc=own?'Выбирай дни вручную. В твои выходные скрываются твои индивидуальные занятия и твои группы. Группы преподавателей остаются.':'Выбирай дни вручную. В выходные преподавателей скрываются только занятия их групп. Твои занятия остаются.';
- modal(header(title,'Выбери конкретный день')+`<p class="tiny">${desc}</p>
- <div class="field"><label>Дата выходного</label><input id="manualHolidayDate" type="date"></div>
- <div class="detail" id="manualHolidayPreview" aria-live="polite">Выбери дату — покажу занятия на этот день.</div>
- <div class="modalfooter"><button type="button" class="btn" data-close>Закрыть</button><button type="button" class="btn primary" id="manualHolidayAdd" disabled>🌴 Сделать выходным</button></div>
- <div class="detail" style="margin-top:12px"><strong>Сохранённые дни:</strong><div id="manualHolidayList"></div></div>
- <p class="tiny">Занятия не удаляются, а скрываются только в отмеченные даты. Если снимешь выходной, они появятся снова. Отметки оплат и посещений сохраняются.</p>`);
- const input=document.getElementById('manualHolidayDate'),btn=document.getElementById('manualHolidayAdd'),preview=document.getElementById('manualHolidayPreview'),list=document.getElementById('manualHolidayList');
- const valid=day=>/^\d{4}-\d{2}-\d{2}$/.test(day)&&iso(date(day))===day;
+function daysOffModal(scope='mine',editIndex=null){
+ const own=scope==='mine',all=holidayRanges()[scope],editing=editIndex!==null,original=editing?all[editIndex]:null;
+ if(editing&&!original)return;
+ const title=own?'🌴 Мои выходные':'📘 Выходные преподавателей';
+ const desc=own?'Скрываем только твои индивидуальные занятия и твои группы — любого статуса. Занятия преподавателей остаются.':'Скрываем только группы преподавателей — любого статуса. Твои занятия остаются.';
+ const fromVal=editing?original.from:'',toVal=editing?original.to:'';
+ modal(header(editing?'✎ Изменить выходные':title,'Укажи начало и конец вручную')+`<p class="tiny">${desc}</p>
+ <form id="manualHolidayForm"><div class="twocol">
+ <div class="field"><label>С даты</label><input id="manualHolidayFrom" type="date" value="${esc(fromVal)}" required></div>
+ <div class="field"><label>По дату включительно</label><input id="manualHolidayTo" type="date" value="${esc(toVal)}" required></div>
+ </div><p class="tiny">Для одного выходного укажи одинаковую дату в обоих полях.</p>
+ <div class="detail" id="manualHolidayPreview" aria-live="polite">Выбери обе даты — занятия за пределами периода не изменятся.</div>
+ <div class="modalfooter"><button type="button" class="btn" data-close>Закрыть</button><button type="submit" class="btn primary" id="manualHolidaySave" disabled>${editing?'Сохранить новые даты':'🌴 Сделать выходными'}</button></div></form>
+ <div class="detail" style="margin-top:12px"><strong>Сохранённые периоды:</strong><div id="manualHolidayList"></div></div>
+ <p class="tiny">Занятия только скрываются — их статусы, оплаты и посещения сохраняются. Снять выходной можно в списке ниже.</p>`);
+ const form=document.getElementById('manualHolidayForm'),from=document.getElementById('manualHolidayFrom'),to=document.getElementById('manualHolidayTo'),preview=document.getElementById('manualHolidayPreview'),btn=document.getElementById('manualHolidaySave'),list=document.getElementById('manualHolidayList');
+ const valid=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&iso(date(d))===d;
+ function getSelection(){
+  const start=from.value,end=to.value;
+  if(!valid(start)||!valid(end))return {error:'Укажи обе даты: «С даты» и «По дату».'};
+  if(start>end)return {error:'Дата начала должна быть не позже даты окончания.'};
+  if((date(end)-date(start))/86400000>366)return {error:'Выбери период не длиннее 367 дней.'};
+  return {start,end};
+ }
  function refresh(){
-  const day=input.value;
-  if(!valid(day)){btn.disabled=true;preview.textContent='Выбери конкретную дату.';return}
-  if(onHoliday(day,scope)){btn.disabled=true;preview.textContent='Этот день уже отмечен. Чтобы его вернуть, нажми «Снять» ниже.';return}
-  const affected=data.events.filter(e=>e.date===day&&lessonHolidayScope(e)===scope);
-  preview.textContent='Дата '+day+'. Будут скрыты '+affected.length+' занятий.'+(affected.length?' '+affected.slice(0,8).map(e=>e.time+' · '+(e.kind==='single'?(getStudent(e.studentId)?.name||'Индивидуальное'):(getGroup(e.groupId)?.name||'Группа'))).join('; '):'');
+  const range=getSelection();
+  if(range.error){btn.disabled=true;preview.textContent=range.error;return}
+  const affected=data.events.filter(e=>e.date>=range.start&&e.date<=range.end&&lessonHolidayScope(e)===scope);
+  const ownClasses=affected.filter(e=>e.kind==='single').length;
+  preview.textContent='Выходные с '+range.start+' по '+range.end+' (включительно). Из календаря исчезнут: '+ownClasses+' индивидуальных и '+(affected.length-ownClasses)+' групповых занятий. Все статусы учитываются; занятия останутся в базе.';
   btn.disabled=false;
  }
  function showList(){
-  const dates=[...new Set(holidayRanges()[scope])].sort();
-  list.innerHTML=dates.length?dates.map(day=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px"><span>🌴 ${esc(day)}</span><button type="button" class="btn small soft" data-unmark-day="${esc(day)}">↶ Снять выходной</button></div>`).join(''):'Пока нет отмеченных выходных.';
-  list.querySelectorAll('[data-unmark-day]').forEach(x=>x.onclick=()=>{
-   const day=x.dataset.unmarkDay;
-   if(!confirm('Снять выходной '+day+'? Занятия на эту дату снова появятся.'))return;
-   data.manualDaysOff[scope]=holidayRanges()[scope].filter(d=>d!==day);
-   save();close();daysOffModal(scope);toast('Выходной снят');
+  const items=holidayRanges()[scope];
+  list.innerHTML=items.length?items.map((h,i)=>`<div style="display:flex;align-items:center;gap:8px;justify-content:space-between;margin-top:8px;flex-wrap:wrap"><span>🌴 ${esc(h.from)} — ${esc(h.to)}</span><span style="display:flex;gap:5px"><button type="button" class="btn small soft" data-edit-holiday="${i}">✎ Изменить</button><button type="button" class="btn small soft" data-remove-holiday="${i}">↶ Снять</button></span></div>`).join(''):'Нет отмеченных выходных.';
+  list.querySelectorAll('[data-edit-holiday]').forEach(x=>x.onclick=()=>daysOffModal(scope,Number(x.dataset.editHoliday)));
+  list.querySelectorAll('[data-remove-holiday]').forEach(x=>x.onclick=()=>{
+   const i=Number(x.dataset.removeHoliday),h=holidayRanges()[scope][i];if(!h)return;
+   if(!confirm('Снять выходные с '+h.from+' по '+h.to+'? Все сохранённые занятия на этих датах снова будут видны.'))return;
+   holidayRanges()[scope].splice(i,1);
+   // Remove old one-day values too; otherwise merging them would re-create the holiday.
+   if(Array.isArray(data.manualDaysOff?.[scope]))data.manualDaysOff[scope]=data.manualDaysOff[scope].filter(d=>d<h.from||d>h.to);
+   save();close();daysOffModal(scope);toast('Выходные сняты');
   });
  }
- input.oninput=refresh;input.onchange=refresh;
- btn.onclick=()=>{
-  const day=input.value;if(!valid(day)||onHoliday(day,scope))return;
-  if(!confirm('Отметить выходным '+day+'? Скрыть '+(own?'твои занятия':'занятия преподавателей')+' только на эту дату?'))return;
-  holidayRanges()[scope].push(day);
-  save();close();daysOffModal(scope);toast('Выходной сохранён');
+ from.oninput=refresh;from.onchange=refresh;to.oninput=refresh;to.onchange=refresh;
+ form.onsubmit=ev=>{
+  ev.preventDefault();const range=getSelection();if(range.error){refresh();return}
+  if(!confirm('Отметить выходными С '+range.start+' ПО '+range.end+' включительно? '+(own?'Твои занятия':'Занятия преподавателей')+' будут скрыты, остальные не изменятся.'))return;
+  if(editing){
+   all[editIndex]={from:range.start,to:range.end};
+   if(Array.isArray(data.manualDaysOff?.[scope]))data.manualDaysOff[scope]=data.manualDaysOff[scope].filter(d=>d<original.from||d>original.to);
+  }else if(!all.some(h=>h.from===range.start&&h.to===range.end))all.push({from:range.start,to:range.end});
+  save();close();daysOffModal(scope);toast('Выходные сохранены');
  };
- showList();
+ refresh();showList();
 }
 document.getElementById('daysOffBtn').onclick=()=>daysOffModal('mine');
 document.getElementById('teacherDaysOffBtn').onclick=()=>daysOffModal('teacher');
