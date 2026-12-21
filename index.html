@@ -294,7 +294,7 @@ function daysOffModal(scope='mine'){
  <div class="detail" style="margin-top:12px"><strong>Сохранённые дни:</strong><div id="manualHolidayList"></div></div>
  <p class="tiny">Занятия не удаляются, а скрываются только в отмеченные даты. Если снимешь выходной, они появятся снова. Отметки оплат и посещений сохраняются.</p>`);
  const input=document.getElementById('manualHolidayDate'),btn=document.getElementById('manualHolidayAdd'),preview=document.getElementById('manualHolidayPreview'),list=document.getElementById('manualHolidayList');
- const valid=day=>/^\\d{4}-\\d{2}-\\d{2}$/.test(day)&&iso(date(day))===day;
+ const valid=day=>/^\d{4}-\d{2}-\d{2}$/.test(day)&&iso(date(day))===day;
  function refresh(){
   const day=input.value;
   if(!valid(day)){btn.disabled=true;preview.textContent='Выбери конкретную дату.';return}
