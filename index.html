@@ -12,7 +12,7 @@
 </style></head><body><main class="wrap"><header class="top"><div class="brand"><div class="logo">T</div><div><strong>TERRIFIC.ENG</strong><small>Школа · занятия и группы</small></div></div><button class="btn primary" id="topAdd">＋ Занятие</button></header>
 <div class="notice" id="demoNotice">✓ Расписание учеников перенесено со скриншота за 14–19 декабря 2026. Повторяющиеся уроки добавлены как план до конца 2027 года. Даты оплат и остатки абонементов неизвестны. <button class="btn small" id="clearDemo" style="margin-left:7px">Убрать демо-события</button></div>
 <nav class="tabs"><button class="active" data-tab="calendar">Календарь</button><button data-tab="groups">Группы</button><button data-tab="interviews">Интервью</button><button data-tab="finance">Деньги</button></nav>
-<section class="screen active" id="calendar"><div class="stats"><div class="stat"><small>Оплаты в месяце</small><b id="paidTotal">0 ₽</b></div><div class="stat"><small>Уроков проведено</small><b id="doneTotal">0</b></div><div class="stat"><small>Цель на 2027</small><b>500 тыс. ₽</b></div></div><div class="panel"><div class="head"><div><h1>Мой календарь</h1><p class="subtitle">Индивидуальные занятия и разговорные группы</p></div><div class="cal-nav"><button class="btn small soft" id="daysOffBtn" type="button">🌴 Мои выходные</button><button class="btn small soft" id="teacherDaysOffBtn" type="button">📘 Выходные преподавателей</button><button class="btn small" data-today="personal">Сегодня</button><button class="iconbtn" data-week="personal:-1">‹</button><button class="iconbtn" data-week="personal:1">›</button></div></div><div class="subtitle" id="personalRange" style="margin-bottom:10px"></div><div class="weekdaygrid" id="personalHeads"></div><div class="daygrid" id="personalGrid"></div><div class="legend"><span><i class="dot" style="background:#e8a3c8"></i>Оплачено</span><span><i class="dot" style="background:#fff0fa;border:1px dashed #bdc0da"></i>Нет оплаты / неизвестно</span><span><i class="dot" style="background:#f7f5fa;border:1px dashed #c9c6d5"></i>Отмена заранее</span><span><i class="dot" style="background:#e8a3c8"></i>Поздняя отмена</span><span><i class="dot" style="background:#159568"></i>Проведено</span><span><i class="dot" style="background:#92afd8"></i>Группа преподавателя · запланировано</span><span><i class="dot" style="background:#1358bc"></i>Группа преподавателя · проведено</span><span><i class="dot" style="background:#f7f5fa;border:1px dashed #c9c6d5"></i>Группа · отменено</span></div></div><div class="panel" style="margin-top:14px"><div class="head"><div><h2>Индивидуальные ученики</h2><p class="subtitle">Все ученики, тарифы и абонементы</p></div><button class="btn primary" id="addStudent">＋ Ученик</button></div><div class="studentcards" id="studentList"></div></div></section>
+<section class="screen active" id="calendar"><div class="stats"><div class="stat"><small>Оплаты в месяце</small><b id="paidTotal">0 ₽</b></div><div class="stat"><small>Уроков проведено</small><b id="doneTotal">0</b></div><div class="stat"><small>Цель на 2027</small><b>500 тыс. ₽</b></div></div><div class="panel"><div class="head"><div><h1>Мой календарь</h1><p class="subtitle">Индивидуальные занятия и разговорные группы</p></div><div class="cal-nav"><button class="btn small soft" id="daysOffBtn" type="button">🌴 Мои выходные</button><button class="btn small soft" id="teacherDaysOffBtn" type="button">📘 Выходные преподавателей</button><button class="btn small" data-today="personal">Сегодня</button><button class="iconbtn" data-week="personal:-1">‹</button><button class="iconbtn" data-week="personal:1">›</button></div></div><div class="subtitle" id="personalRange" style="margin-bottom:10px"></div><div class="weekdaygrid" id="personalHeads"></div><div class="daygrid" id="personalGrid"></div><div class="legend"><span><i class="dot" style="background:#e8a3c8"></i>Оплачено</span><span><i class="dot" style="background:#fff0fa;border:1px dashed #bdc0da"></i>Нет оплаты / неизвестно</span><span><i class="dot" style="background:#f7f5fa;border:1px dashed #c9c6d5"></i>Отмена заранее</span><span><i class="dot" style="background:#e8a3c8"></i>Поздняя отмена</span><span><i class="dot" style="background:#159568"></i>Проведено</span><span><i class="dot" style="background:#92afd8"></i>Группа преподавателя · запланировано</span><span><i class="dot" style="background:#1358bc"></i>Группа преподавателя · проведено</span><span><i class="dot" style="background:#f7f5fa;border:1px dashed #c9c6d5"></i>Группа · отменено</span></div></div><div class="panel" style="margin-top:14px"><div class="head"><div><h2>Индивидуальные ученики</h2><p class="subtitle">Все ученики, тарифы и абонементы</p></div><button class="btn soft" id="restoreWeekLessons">↶ Вернуть уроки 21–22 декабря</button><button class="btn primary" id="addStudent">＋ Ученик</button></div><div class="studentcards" id="studentList"></div></div></section>
 <section class="screen" id="groups"><div id="groupOverview"><div class="head"><div><h1>Разговорные группы</h1><p class="subtitle">У каждой группы свой календарь и абонементы участников</p></div><button class="btn primary" id="addGroup">＋ Группа</button></div><div class="groupcards" id="groupCards"></div></div><div id="groupDetail" style="display:none"><button class="back" id="backGroups">‹ Все группы</button><div class="head"><div><h1 id="groupTitle"></h1><p class="subtitle" id="groupSubtitle"></p></div><button class="btn soft small" id="addMember">＋ Ученик</button></div><div class="subtabs"><button class="chip active" data-gview="cycles">Даты и оплаты</button><button class="chip" data-gview="members">Участники</button></div><div id="groupCycles"><div class="panel"><div class="head"><div><h2>Абонементы по датам</h2><p class="subtitle">Четыре занятия — один период. Каждая ячейка нажимается отдельно.</p></div><span class="tiny">Даты формируются автоматически из календаря группы</span></div><div class="legend" style="margin-bottom:14px"><span><i class="dot" style="background:#ef009d"></i>Посетил</span><span><i class="dot" style="background:#f1f0f7;border:1px dashed #c3bfd5"></i>Пропустил</span><span><i class="dot" style="background:#e8e9f2"></i>Не отмечено</span><span><i class="dot" style="background:#e4f7ed"></i>Перенос оплаты</span></div><div id="cycleContent"></div><p class="tiny">Если отмечены все 4 пропуска за оплаченный период — оплата автоматически учитывается на следующий период. При 1–3 пропусках возврата или переноса нет. Платёж записывается только вручную. Неотмеченные даты пропусками не считаются.</p></div></div><div id="groupMembers" style="display:none"><div class="head"><h2>Участники</h2><button class="btn small primary" id="addMember2">＋ Добавить</button></div><div id="memberList"></div></div></div></section>
 
 
@@ -289,6 +289,60 @@ function groupLessonModal(eid){const e=data.events.find(x=>x.id===eid);if(!e)ret
  };document.getElementById('markAll').onclick=()=>{if(e.status==='canceled'){toast('Сначала верни отменённое занятие');return}g.members.forEach(m=>{let old=e.attendance?.[m.id]||'scheduled';if(charged(old)&&m.balance!==null)m.balance++;e.attendance[m.id]='completed';if(m.balance!==null)m.balance--});save();groupLessonModal(eid)};document.getElementById('removeGroupLesson').onclick=()=>{if(groupHasRecordedAttendance(e)){toast('Есть отметки посещения. Сначала сними их — занятие и оплата останутся в сохранности.');return}if(!confirm('Убрать только групповое занятие '+e.date+'? Следующие недели сохранятся, а даты периодов из 4 занятий обновятся автоматически.'))return;data.events=data.events.filter(x=>x.id!==e.id);groupCycles(g);save();close();toast('Групповое занятие убрано; даты абонементов обновлены')}}
 function moveModal(eid){const e=data.events.find(x=>x.id===eid),p=e.kind==='personal'?{name:e.title}:e.kind==='group'?getGroup(e.groupId):getStudent(e.studentId);modal(header('Перенести занятие',p?.name||'')+`<form id="moveForm"><div class="twocol"><div class="field"><label>Дата</label><input name="date" type="date" value="${e.date}" required></div><div class="field"><label>Время</label><input name="time" type="time" value="${e.time}" required></div></div><div class="modalfooter"><button type="button" class="btn" data-back>Назад</button><button class="btn primary">Перенести</button></div></form>`);document.querySelector('[data-back]').onclick=()=>e.kind==='group'?groupLessonModal(eid):eventModal(eid);document.getElementById('moveForm').onsubmit=evt=>{evt.preventDefault();const f=new FormData(evt.target);if(e.kind==='group'&&groupHasRecordedAttendance(e)){toast('Сначала сними отметки посещения перед переносом группового занятия');return}const newDay=String(f.get('date'));const scope=lessonHolidayScope(e);if(scope&&onHoliday(newDay,scope)){toast('На выбранную дату установлен выходной. Сначала сними его.');return}e.date=newDay;e.time=f.get('time');if(e.kind==='group')groupCycles(getGroup(e.groupId));personalWeek=monday(date(e.date));save();close();toast('Занятие перенесено')}}
 // Batch-remove individual scheduled lessons on days off without changing recurring future dates.
+// Restore accidentally removed appointments by copying only missing recurring slots from nearby weeks.
+// This never changes existing attendance, cancellations, balances, or payments.
+function restoreMissingDecemberLessons(){
+ const targetDays=['2026-12-21','2026-12-22'];
+ // Prefer preceding week, then next weeks. Never copy holiday markers or past statuses.
+ const sourceOffsets=[-7,7,-14,14,-21,21,-28,28,-35,35,-42,42];
+ const proposals=[],missingSources=[];
+ for(const targetDay of targetDays){
+  const existing=data.events.filter(e=>e.date===targetDay&&(e.kind==='single'||e.kind==='group'));
+  const keys=new Set(existing.map(e=>e.kind+'|'+(e.kind==='single'?e.studentId:e.groupId)+'|'+e.time));
+  let candidates=[];
+  for(const offset of sourceOffsets){
+   const sourceDay=iso(moveDate(date(targetDay),offset));
+   const lessons=data.events.filter(e=>e.date===sourceDay&&(e.kind==='single'||e.kind==='group')&&e.status!=='canceled'&&e.status!=='cancelled');
+   // Do not infer permanent recurring lessons from dates with no source appointments.
+   if(!lessons.length)continue;
+   for(const e of lessons){
+    const who=e.kind==='single'?e.studentId:e.groupId;
+    if(!who||(e.kind==='single'&&!getStudent(who))||(e.kind==='group'&&!getGroup(who)))continue;
+    const key=e.kind+'|'+who+'|'+e.time;
+    // Keep an existing lesson even when early-canceled, late-canceled or completed.
+    if(keys.has(key))continue;
+    if(candidates.some(x=>x.key===key))continue;
+    const upcoming={id:id(),kind:e.kind,date:targetDay,time:e.time,status:'scheduled',source:'restored-from-week',restoredFrom:sourceDay};
+    if(e.kind==='single')upcoming.studentId=who;
+    else{upcoming.groupId=who;upcoming.attendance={}}
+    if(eventDuringHoliday(upcoming))continue;
+    candidates.push({key,event:upcoming,label:e.kind==='single'?getStudent(who).name:getGroup(who).name});
+   }
+  }
+  proposals.push(...candidates);
+  if(!candidates.length&&!existing.length)missingSources.push(targetDay);
+ }
+ const locked=targetDays.filter(d=>onHoliday(d,'mine'));
+ modal(header('↶ Восстановить уроки 21–22 декабря','По понедельникам и вторникам других недель')+
+ `<p class="tiny">Проверила расписание на соседних неделях (начиная с 14–15 декабря). Уже существующие занятия — даже отменённые — останутся без изменений. Новые копии получат статус «Запланировано»; оплаты и балансы не меняются.</p>
+ ${locked.length?'<div class="detail">⚠️ Отмечены выходные: '+locked.join(', ')+'. Сначала сними выходные с этих дат, иначе твои занятия не появятся.</div>':''}
+ <div class="detail" style="margin-top:10px"><strong>Найдены пропущенные уроки: ${proposals.length}</strong><div style="max-height:300px;overflow:auto;margin-top:8px">${proposals.map(p=>`<div style="padding:5px 0;border-bottom:1px solid #eee">${esc(p.event.date)} · ${esc(p.event.time)} · ${esc(p.label)} <small>(по ${esc(p.event.restoredFrom)})</small></div>`).join('')||'Подходящих занятий нет. Возможно, нет других недель с сохранёнными уроками.'}</div></div>
+ ${missingSources.length?'<p class="tiny">Не найдены занятия для: '+missingSources.join(', ')+'. Если они были, потребуется резервная копия или ручное добавление.</p>':''}
+ <div class="modalfooter"><button class="btn" type="button" data-close>Закрыть</button><button class="btn primary" id="confirmRestoreLessons" ${!proposals.length?'disabled':''}>Восстановить ${proposals.length} уроков</button></div>`);
+ const confirmBtn=document.getElementById('confirmRestoreLessons');
+ if(!confirmBtn)return;
+ confirmBtn.onclick=()=>{
+  const ready=proposals.filter(({event:e})=>!eventDuringHoliday(e)&&
+   !data.events.some(x=>x.kind===e.kind&&x.date===e.date&&x.time===e.time&&(e.kind==='single'?x.studentId===e.studentId:x.groupId===e.groupId)));
+  if(!ready.length){toast('Новых занятий для восстановления нет');return}
+  if(!confirm('Добавить '+ready.length+' отсутствующих занятий? Уже существующие, в том числе отменённые, не изменятся.'))return;
+  data.events.push(...ready.map(x=>x.event));
+  const groups=new Set(ready.filter(x=>x.event.kind==='group').map(x=>x.event.groupId));
+  for(const gid of groups)groupCycles(getGroup(gid));
+  save();close();personalWeek=monday(date('2026-12-21'));render();
+  toast('Восстановлено занятий: '+ready.length);
+ };
+}
 function daysOffModal(scope='mine',editIndex=null){
  const own=scope==='mine',all=holidayRanges()[scope],editing=editIndex!==null,original=editing?all[editIndex]:null;
  if(editing&&!original)return;
@@ -346,6 +400,7 @@ function daysOffModal(scope='mine',editIndex=null){
  };
  refresh();showList();
 }
+document.getElementById('restoreWeekLessons').onclick=restoreMissingDecemberLessons;
 document.getElementById('daysOffBtn').onclick=()=>daysOffModal('mine');
 document.getElementById('teacherDaysOffBtn').onclick=()=>daysOffModal('teacher');
 function recurrenceOccurrences(base,until,firstDate){
